@@ -1,5 +1,11 @@
 # @yesifan/pi-session
 
+## 0.2.1
+
+### Patch Changes
+
+- 0979b36: Update the Pi SDK baseline and the daemon's embedded Pi runtime to 1.11.0. Keep existing session directory behavior and create parent directories before persisting subagent histories and empty daemon sessions.
+
 ## 0.2.0
 
 ### Minor Changes
