@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { chmod, lstat, open, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import {
@@ -88,7 +88,7 @@ export class ChildSessionFactory {
       // semantics or applying CLI/env/settings sessionDir overrides. getAgentDir
       // handles SDK path normalization; resolve also supports a relative agentDir.
       const historyDirectory = path.join(path.resolve(getAgentDir()), "subagents", "histories");
-      const existing = new Set<string>();
+      const missing: string[] = [];
       let ancestor = historyDirectory;
       while (true) {
         try {
@@ -98,22 +98,30 @@ export class ChildSessionFactory {
               `History ancestor must be an ordinary nonsymlink directory: ${ancestor}`,
             );
           }
-          existing.add(ancestor);
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+          missing.push(ancestor);
         }
         const parent = path.dirname(ancestor);
         if (parent === ancestor) break;
         ancestor = parent;
       }
+      // The SDK can defer directory creation until writing the first message.
+      for (const directory of missing.reverse()) {
+        try {
+          await mkdir(directory, { mode: 0o700 });
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+          if (!(await lstat(directory)).isDirectory()) {
+            throw new Error(
+              `History ancestor must be an ordinary nonsymlink directory: ${directory}`,
+            );
+          }
+        }
+      }
       const allocated = SessionManager.create(cwd, historyDirectory);
       sessionFile = allocated.getSessionFile();
       if (!sessionFile) throw new Error("SDK did not allocate a persistent child history");
-      let directory = path.dirname(sessionFile);
-      while (!existing.has(directory)) {
-        await chmod(directory, 0o700);
-        directory = path.dirname(directory);
-      }
       // Warning Cache Broke: the SDK owns header/history initialization. Opening the
       // exclusively precreated private file assigns the actual identity (not the allocator's ID).
       await writeFile(sessionFile, "", { flag: "wx", mode: 0o600 });

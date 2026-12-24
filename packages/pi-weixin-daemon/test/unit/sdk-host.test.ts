@@ -99,8 +99,10 @@ describe("daemon SDK adapter", () => {
         "@earendil-works/pi-coding-agent",
       );
       sdk.createRuntime.mockImplementation(actual.createAgentSessionRuntime);
+      const retireModelRuntime = vi.fn(async () => {});
       sdk.createServices.mockImplementation(async (options) => ({
         ...services,
+        modelRuntime: { ...services.modelRuntime, dispose: retireModelRuntime },
         cwd: options.cwd,
         agentDir: options.agentDir,
       }));
@@ -159,9 +161,11 @@ describe("daemon SDK adapter", () => {
           await expect(pending).resolves.toEqual({ cancelled: true });
           expect(host.getStatus().sessionId).toBe(originalId);
           expect(dispose).not.toHaveBeenCalled();
+          expect(retireModelRuntime).not.toHaveBeenCalled();
         } else if (change === "append") {
           await expect(pending).resolves.toEqual({ cancelled: false });
           expect(host.getStatus().sessionId).toBe(target.getSessionId());
+          expect(retireModelRuntime).toHaveBeenCalledOnce();
           expect(sdk.createSession.mock.calls.at(-1)![0].sessionManager.getSessionName()).toBe(
             "updated during hook",
           );
