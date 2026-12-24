@@ -1,4 +1,5 @@
 import { realpathSync } from "node:fs";
+import { dirname } from "node:path";
 import {
   type AgentSession,
   createAgentSession,
@@ -32,7 +33,7 @@ async function loadSession(target: SessionTarget): Promise<TaskSession> {
   if (realpathSync(target.path) !== target.path) {
     throw new Error("Session path no longer matches the authorized target");
   }
-  const sessionManager = SessionManager.open(target.path);
+  const sessionManager = SessionManager.open(target.path, dirname(target.path));
   const openedPath = sessionManager.getSessionFile();
   if (
     sessionManager.getSessionId() !== target.id ||

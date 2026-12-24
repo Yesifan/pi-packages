@@ -226,6 +226,7 @@ afterEach(async () => {
 export async function privateManager(cwd: string) {
   const allocated = SessionManager.create(cwd);
   const file = allocated.getSessionFile()!;
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   await writeFile(file, "", { flag: "wx", mode: 0o600 });
   return SessionManager.open(file, path.dirname(file), cwd);
 }

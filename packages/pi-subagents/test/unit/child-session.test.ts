@@ -629,7 +629,7 @@ describe("ChildSessionFactory target mounts", () => {
     addHistory(manager, "absent-provider", "missing-model");
     await Promise.all([
       writeFile(path.join(h.agentDir, "auth.json"), "{}"),
-      writeFile(path.join(h.agentDir, "models.json"), "{}"),
+      writeFile(path.join(h.agentDir, "models.json"), '{"providers":{}}'),
       writeFile(path.join(h.cwd, ".pi", "settings.json"), '{"cacheWarming":"off"}'),
     ]);
     const environment = process.env;
